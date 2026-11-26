@@ -1,0 +1,34 @@
+# Local Ubuntu snapshot; Qt/Pillow are supplied by system-site-packages.
+# Install into the WX venv, never system Python.
+-e /home/andrew/ftdx10-scanner
+-e /home/andrew/wxfax
+ast-serialize==0.13.1
+iniconfig==2.1.0
+librt==0.17.0
+linkify-it-py==2.0.3
+markdown-it-py==3.0.0
+mdit-py-plugins==0.7.0
+mdurl==0.1.2
+mypy==2.4.1
+mypy-extensions==1.2.0
+numpy==2.5.5
+packaging==26.0
+pathspec==1.0.4
+pillow==12.1.1
+platformdirs==4.9.4
+pluggy==1.6.0
+pygments==2.19.2
+pyqt6==6.10.2
+pyqt6-sip==13.11.0
+pyserial==3.5
+pytest==9.0.2
+rich==15.0.0
+ruff==0.17.6
+scipy==1.18.1
+textual==8.2.8
+textual-image==0.14.4
+typing-extensions==4.15.0
+uc-micro-py==1.0.3
+# Venv-only fixes for unrelated inherited distro metadata.
+charset-normalizer==3.5.2
+suds==1.2.0
