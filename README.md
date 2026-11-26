@@ -7,6 +7,158 @@ full-height **right pane**. Direct `~/.local/bin/wxfax` use in other terminals
 keeps a portable block preview where Kitty graphics are unavailable.
 The original graphical viewer is optional with `wxfax --gui`.
 
+## Installation
+
+### Requirements
+
+- Python **3.12 or newer**, Git, and Python virtual-environment support.
+- The separate **`ftdx10-scanner` version 0.1.0** source checkout or installed
+  package, which supplies the `ftdxscan` radio/configuration modules. It is
+  required even for demo mode and is **not bundled in this repository**.
+  Obtain that dependency before following the installation steps below; this
+  repository currently does not provide its download URL.
+- A terminal for the default Textual interface. Kitty enables native PNG
+  previews; other terminals use a portable block preview.
+- For live reception: Linux with a running PipeWire session, `pw-dump` and
+  `pw-record` on `PATH`, a Yaesu FTdx-10 connected by USB for CAT and audio,
+  permission to access its Enhanced CAT serial port, and a suitable HF antenna.
+  Live capture currently uses the Linux PipeWire backend; macOS and Windows
+  live reception are not documented or verified.
+- The optional graphical viewer needs a working Qt desktop environment.
+  Python dependencies, including PyQt6, are declared in `pyproject.toml`.
+
+### Install from source
+
+Clone the app and create an isolated environment:
+
+```bash
+git clone https://github.com/afrelund/Terminal-Based-Weather-Fax-APP.git
+cd Terminal-Based-Weather-Fax-APP
+python3 --version
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+```
+
+If `python3` is older than 3.12, use an installed Python 3.12+ interpreter
+instead when creating the environment. On Ubuntu, install the matching
+Python venv package if `venv` is unavailable.
+
+Install the scanner dependency first, replacing the example path with its
+actual checkout, then install WX:
+
+```bash
+python -m pip install -e /path/to/ftdx10-scanner
+python -m pip install -e .
+python -m pip check
+wxfax --help
+```
+
+The scanner checkout must identify itself as version `0.1.0`, as required by
+WX. All declared dependencies must be available for your Python version and
+platform. If pip cannot find a required version, installation is not complete;
+do not bypass dependency checks with `--no-deps`.
+
+**Do not use `pip install -r requirements.lock` for a fresh clone.** That file
+is a snapshot of the original Ubuntu environment and contains absolute editable
+paths under `/home/andrew`; it is not a portable installation lockfile.
+
+The `wx-terminal` wrapper, private Kitty runtime, and desktop/dock launcher
+mentioned elsewhere in this guide belong to the original local setup and are
+not installed by this repository. Use the `wxfax` command after installation.
+Reactivate the environment with `source .venv/bin/activate` in new shells,
+or run `.venv/bin/wxfax` directly from the repository.
+
+## Quick start and usage
+
+### Try without a radio
+
+```bash
+wxfax --demo
+```
+
+Press **F** to choose a preset, then **A** to turn Auto decode ON, or **M** to
+start immediately. Synthetic fax data is decoded without opening radio hardware,
+USB capture, or audio output. Demo images are marked **NOT WEATHER DATA**.
+Use **Ctrl+S** for a manual PNG export and **Q** to quit. Automatic demo PNGs
+are saved under `~/Pictures/WXFAX/demo/`.
+
+For native image previews, run the command directly inside Kitty, outside
+tmux/screen. For the optional graphical viewer:
+
+```bash
+wxfax --gui --demo
+```
+
+### Configure live reception
+
+1. Connect the FTdx-10 USB CAT/audio interface. Release radio ownership in any
+   other scanner app first.
+2. Identify the **Enhanced** CAT interface under `/dev/serial/by-id/` and the
+   radio's USB input `node.name` in `pw-dump` output:
+
+   ```bash
+   ls -l /dev/serial/by-id/
+   pw-dump
+   ```
+
+3. Create `radio.toml` with values for your hardware. The paths below are
+   placeholders; replace both the serial device and USB audio source:
+
+   ```toml
+   serial_port = "/dev/serial/by-id/usb-Silicon_Labs_CP2105_YOUR_RADIO-if00-port0"
+   baud = 38400
+   audio_source = "alsa_input.usb-YOUR_RADIO_USB_AUDIO_CODEC-00.analog-stereo"
+   sample_rate = 48000
+   audio_channel = 0
+   restore_on_exit = true
+   ```
+
+   Match `baud` to the radio's CAT setting (4800, 9600, 19200, or 38400).
+   Use the Enhanced CAT port, never the Standard PTT/CW (`if01`) interface.
+   Audio must be an explicit `alsa_input.usb-…` source, not a microphone,
+   default input, or monitor. Choose channel `0` or `1` for the radio audio.
+   Configuration keys are top-level TOML entries, not a `[radio]` section.
+
+4. Launch with that configuration:
+
+   ```bash
+   wxfax --config ./radio.toml
+   ```
+
+   Without `--config`, the app uses built-in defaults from `ftdxscan`; it does
+   not automatically discover `radio.toml` in the current directory.
+
+5. Press **F** to select a station/frequency, then **A** to wait for a fax
+   header. Use **M** to join a chart already in progress. Startup is
+   disconnected and decoding OFF; choosing a frequency explicitly tunes
+   the radio.
+6. Leave Auto save PNG ON for automatic saves under `~/Pictures/WXFAX`.
+   **Ctrl+S** saves manually, **X** releases the radio, and **Q** quits.
+   Auto decode OFF pauses capture but keeps CAT ownership and the current
+   tuning; use **X** when another app needs the radio.
+
+Use an SSB receive filter wide enough for 1500–2300 Hz audio. Published
+frequencies normally need a −1.9 kHz USB dial offset; presets calculate it.
+See [Simple controls](#simple-controls) for scanning, alignment, slant
+correction, map selection, and continuous reception.
+
+### Troubleshooting
+
+- **`wxfax: command not found`:** activate `.venv` or use `.venv/bin/wxfax`.
+- **`No module named ftdxscan`:** install the separate scanner dependency into
+  the same environment. Demo mode needs it too.
+- **Serial permission denied / radio busy:** check your user's serial-device
+  permissions and release other CAT owners. Do not run the app as root or
+  remove another process's lock file to force access.
+- **USB capture source missing:** check `pw-dump`, update `audio_source`, and
+  ensure `pw-record` is installed and PipeWire is running. WX deliberately
+  refuses to fall back to another input.
+- **No image yet:** choose a frequency and enable Auto decode; reception waits
+  for start/phasing. Use **M** only when you want to decode immediately.
+- **Block preview instead of pixels:** run directly in Kitty, or use
+  `wxfax --gui`. The preview fallback does not reduce saved PNG resolution.
+
 ## Simple controls
 - **Choose a frequency** with the top selector or **F**: a popup shows station
   tiles with all preset frequencies. Click a station to open its frequency list,
